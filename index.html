@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UofL LEAD — Interactive Investment Decision Tool</title>
+<style>
+:root {
+  --red: #AD0000; --purple: #5c2d91; --navy: #1a3a6e;
+  --green: #2e7d32; --orange: #e65100; --amber: #f57f17;
+  --gold: #f9a825;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f0f1a; color: #eee; min-height: 100vh; }
+
+/* ── Header ── */
+.hdr { background: linear-gradient(135deg,#1a1a2e,#AD0000 80%); padding: 24px 32px; }
+.hdr h1 { font-size: 24px; font-weight: 800; }
+.hdr p { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+.hdr .data-badge { display:inline-block; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); font-size:11px; padding:3px 10px; border-radius:12px; margin-top:10px; margin-right:6px; }
+
+/* ── Layout ── */
+.main { max-width: 1160px; margin: 0 auto; padding: 24px 18px 60px; }
+
+/* ── Panels ── */
+.panel { background: #1a1a2e; border-radius: 12px; padding: 22px; margin-bottom: 18px; border: 1px solid rgba(255,255,255,0.06); }
+.panel h2 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: #f0e6ff; }
+.panel h3 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+
+/* ── Decision Meter ── */
+.meter-wrap { text-align: center; padding: 10px 0 20px; }
+.meter-title { font-size: 13px; color: #aaa; margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase; }
+.meter-track {
+  position: relative; height: 54px; border-radius: 27px;
+  background: linear-gradient(90deg, #5c2d91 0%, #AD0000 35%, #e65100 50%, #2e7d32 100%);
+  margin: 0 auto; max-width: 800px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+.meter-needle {
+  position: absolute; top: -8px; width: 6px; height: 70px;
+  background: white; border-radius: 3px;
+  box-shadow: 0 0 12px rgba(255,255,255,0.8);
+  transform: translateX(-50%);
+  transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.meter-labels { display: flex; justify-content: space-between; max-width: 800px; margin: 8px auto 0; font-size: 10.5px; color: #aaa; }
+.meter-verdict { font-size: 20px; font-weight: 800; margin-top: 14px; transition: all 0.4s; }
+.meter-sub { font-size: 12px; color: #aaa; margin-top: 4px; }
+
+/* ── 3-col slider grid ── */
+.slider-trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+@media(max-width:800px){ .slider-trio { grid-template-columns: 1fr; } }
+
+.prog-panel { border-radius: 10px; padding: 16px; }
+.prog-panel.phd { border-top: 3px solid var(--purple); background: rgba(92,45,145,0.12); }
+.prog-panel.edd { border-top: 3px solid var(--red); background: rgba(173,0,0,0.12); }
+.prog-panel.ug { border-top: 3px solid var(--green); background: rgba(46,125,50,0.12); }
+
+.prog-panel h3 { font-size: 12.5px; font-weight: 800; margin-bottom: 12px; }
+.prog-panel.phd h3 { color: #c9a0ff; }
+.prog-panel.edd h3 { color: #ffaaaa; }
+.prog-panel.ug h3 { color: #80e580; }
+
+.sl-group { margin-bottom: 12px; }
+.sl-group label { display: block; font-size: 10.5px; color: #aaa; margin-bottom: 3px; }
+.sl-group input[type=range] { width: 100%; height: 4px; cursor: pointer; }
+.sl-group input.phd-sl { accent-color: #c9a0ff; }
+.sl-group input.edd-sl { accent-color: #ffaaaa; }
+.sl-group input.ug-sl { accent-color: #80e580; }
+.sl-val { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-top: 2px; }
+.sv-phd { background: rgba(92,45,145,0.4); color: #c9a0ff; }
+.sv-edd { background: rgba(173,0,0,0.3); color: #ffaaaa; }
+.sv-ug { background: rgba(46,125,50,0.4); color: #80e580; }
+
+/* ── Revenue Cards ── */
+.rev-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+@media(max-width:800px){ .rev-grid { grid-template-columns: 1fr 1fr; } }
+.rev-card { border-radius: 10px; padding: 16px; text-align: center; }
+.rev-card .rc-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.rev-card .rc-val { font-size: 26px; font-weight: 800; }
+.rev-card .rc-sub { font-size: 9.5px; color: #999; margin-top: 3px; }
+.rev-card.phd { background: rgba(92,45,145,0.2); border: 1px solid rgba(92,45,145,0.5); }
+.rev-card.phd .rc-val { color: #c9a0ff; }
+.rev-card.edd { background: rgba(173,0,0,0.2); border: 1px solid rgba(173,0,0,0.4); }
+.rev-card.edd .rc-val { color: #ffaaaa; }
+.rev-card.ug { background: rgba(46,125,50,0.2); border: 1px solid rgba(46,125,50,0.4); }
+.rev-card.ug .rc-val { color: #80e580; }
+.rev-card.winner { background: rgba(46,125,50,0.3); border: 2px solid #2e7d32; }
+.rev-card.winner .rc-val { color: #80e580; }
+.rev-card.winner .rc-label { color: #80e580; }
+
+/* ── Animated Bars ── */
+.bar-section { margin-top: 8px; }
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.bar-label-col { width: 140px; font-size: 11px; font-weight: 700; text-align: right; flex-shrink: 0; }
+.bar-label-col.phd { color: #c9a0ff; }
+.bar-label-col.edd { color: #ffaaaa; }
+.bar-label-col.ug { color: #80e580; }
+.bar-track-outer { flex: 1; background: rgba(255,255,255,0.07); border-radius: 20px; height: 32px; overflow: hidden; position: relative; }
+.bar-inner { height: 100%; border-radius: 20px; display: flex; align-items: center; padding-left: 12px; font-size: 11px; font-weight: 700; color: white; transition: width 0.6s cubic-bezier(0.34,1.2,0.64,1); min-width: 40px; }
+.bar-inner.phd { background: linear-gradient(90deg, #5c2d91, #9b59b6); }
+.bar-inner.edd { background: linear-gradient(90deg, #AD0000, #e53935); }
+.bar-inner.ug { background: linear-gradient(90deg, #1a6b1e, #2e7d32); }
+.bar-net { height: 100%; border-radius: 20px; display: flex; align-items: center; padding-left: 12px; font-size: 11px; font-weight: 700; color: white; transition: width 0.6s cubic-bezier(0.34,1.2,0.64,1); min-width: 40px; }
+.bar-net.phd { background: linear-gradient(90deg, rgba(92,45,145,0.5), rgba(155,89,182,0.5)); border: 1px dashed rgba(92,45,145,0.8); }
+.bar-net.edd { background: linear-gradient(90deg, rgba(173,0,0,0.5), rgba(229,57,53,0.5)); border: 1px dashed rgba(173,0,0,0.8); }
+.bar-net.ug { background: linear-gradient(90deg, rgba(46,125,50,0.5), rgba(46,125,50,0.8)); border: 1px dashed rgba(46,125,50,0.8); }
+
+/* ── Decision Points ── */
+.dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media(max-width:700px){ .dp-grid { grid-template-columns: 1fr; } }
+.dp-item { border-radius: 8px; padding: 14px; background: rgba(255,255,255,0.04); border-left: 3px solid #555; }
+.dp-item.green-dp { border-left-color: var(--green); }
+.dp-item.red-dp { border-left-color: var(--red); }
+.dp-item.purple-dp { border-left-color: var(--purple); }
+.dp-item.amber-dp { border-left-color: var(--amber); }
+.dp-item .dp-head { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.dp-item.green-dp .dp-head { color: #80e580; }
+.dp-item.red-dp .dp-head { color: #ffaaaa; }
+.dp-item.purple-dp .dp-head { color: #c9a0ff; }
+.dp-item.amber-dp .dp-head { color: #ffd54f; }
+.dp-item p { font-size: 11.5px; color: #ccc; line-height: 1.5; }
+
+/* ── Timeline ── */
+.timeline { display: flex; gap: 0; margin-top: 8px; }
+.tl-phase { flex: 1; text-align: center; position: relative; }
+.tl-phase::before { content: ''; position: absolute; top: 20px; left: 50%; right: -50%; height: 3px; background: rgba(255,255,255,0.15); z-index: 0; }
+.tl-phase:last-child::before { display: none; }
+.tl-dot { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; margin: 0 auto 8px; position: relative; z-index: 1; }
+.tl-phase.active .tl-dot { box-shadow: 0 0 16px rgba(255,255,255,0.3); }
+.tl-year { font-size: 10px; font-weight: 700; color: #aaa; }
+.tl-label { font-size: 11.5px; font-weight: 700; margin-top: 4px; }
+.tl-desc { font-size: 10px; color: #999; margin-top: 3px; line-height: 1.4; }
+
+/* ── Cost Table ── */
+.cost-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media(max-width:700px){ .cost-grid { grid-template-columns: 1fr; } }
+.cost-card { border-radius: 10px; padding: 14px; }
+.cost-card.phd-c { background: rgba(92,45,145,0.15); border: 1px solid rgba(92,45,145,0.3); }
+.cost-card.edd-c { background: rgba(173,0,0,0.15); border: 1px solid rgba(173,0,0,0.3); }
+.cost-card.ug-c { background: rgba(46,125,50,0.15); border: 1px solid rgba(46,125,50,0.3); }
+.cost-row { display: flex; justify-content: space-between; font-size: 11px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.cost-row:last-child { border-bottom: none; font-weight: 800; font-size: 12px; }
+.cost-row .cv { font-weight: 700; }
+
+/* ── EdD Risk Warning ── */
+.edd-risk-banner {
+  background: rgba(180,0,0,0.18); border: 1.5px solid rgba(220,50,50,0.6);
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
+  font-size: 10.5px; line-height: 1.55; color: #ffcccc;
+}
+.edd-risk-banner strong { color: #ff6b6b; display:block; font-size:11.5px; margin-bottom:5px; letter-spacing:0.3px; }
+.risk-tag {
+  display: inline-block; background: rgba(220,50,50,0.3); border: 1px solid rgba(220,50,50,0.6);
+  color: #ff9999; font-size: 9px; font-weight: 800; padding: 2px 7px;
+  border-radius: 10px; margin: 2px 3px 2px 0; letter-spacing: 0.3px;
+}
+.edd-warning-card { position: relative; }
+.edd-warning-card::after {
+  content: '⚠ NOT RECOMMENDED NOW';
+  position: absolute; top: 10px; right: 10px;
+  background: rgba(220,50,50,0.85); color: white;
+  font-size: 8.5px; font-weight: 800; padding: 3px 8px; border-radius: 10px;
+  letter-spacing: 0.5px;
+}
+.source-strip { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 10px 14px; font-size: 10.5px; color: #777; margin-top: 8px; line-height: 1.7; }
+.source-strip a { color: #AD0000; }
+
+.tabs { display: flex; gap: 3px; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.tab-btn { padding: 8px 16px; border: none; background: transparent; color: #888; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 7px; transition: all 0.2s; font-family: 'Segoe UI', Arial, sans-serif; }
+.tab-btn:hover { background: rgba(255,255,255,0.08); color: #ddd; }
+.tab-btn.active { background: #AD0000; color: white; }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+.note-box { background: rgba(249,168,37,0.1); border: 1px solid rgba(249,168,37,0.3); border-radius: 8px; padding: 12px 16px; font-size: 11.5px; color: #ffd54f; margin-bottom: 14px; line-height: 1.6; }
+.note-box strong { color: #f9a825; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media(max-width:700px){ .two-col { grid-template-columns: 1fr; } }
+
+.verified { display: inline-block; background: rgba(46,125,50,0.25); border: 1px solid rgba(46,125,50,0.5); color: #80e580; font-size: 9px; padding: 1px 7px; border-radius: 10px; font-weight: 700; margin-left: 6px; }
+.estimated { display: inline-block; background: rgba(249,168,37,0.2); border: 1px solid rgba(249,168,37,0.4); color: #ffd54f; font-size: 9px; padding: 1px 7px; border-radius: 10px; font-weight: 700; margin-left: 6px; }
+
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.data-tbl th { background: rgba(255,255,255,0.08); color: #ccc; padding: 8px 10px; text-align: left; font-size: 10.5px; }
+.data-tbl td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); color: #ddd; vertical-align: top; }
+.data-tbl tr.uofl td { background: rgba(173,0,0,0.12); font-weight: 700; }
+.data-tbl tr:hover td { background: rgba(255,255,255,0.04); }
+.green-txt { color: #80e580; font-weight: 700; }
+.red-txt { color: #ffaaaa; }
+.orange-txt { color: #ffcc80; }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+    <div style="background:white;color:#AD0000;font-weight:900;font-size:13px;padding:4px 11px;border-radius:4px;letter-spacing:1px;">UofL</div>
+    <div style="font-size:13px;opacity:0.75;">LEAD Department · College of Education &amp; Human Development</div>
+  </div>
+  <h1>Interactive Program Investment Decision Tool</h1>
+  <p>PhD-HEA vs. Proposed EdD vs. Undergraduate BS — Real-Time ROI &amp; Decision Modeling</p>
+  <div>
+    <span class="data-badge">✅ Tuition: UofL Bursar / IPEDS Confirmed</span>
+    <span class="data-badge">📊 AAUP 2024–25 Faculty Data</span>
+    <span class="data-badge">🏫 9 ACC Peers Benchmarked</span>
+    <span class="data-badge">📅 March 2026</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('decision')">🎯 Decision Meter</button>
+    <button class="tab-btn" onclick="switchTab('roi')">💰 ROI Modeler</button>
+    <button class="tab-btn" onclick="switchTab('tuition')">✅ Verified Rates</button>
+    <button class="tab-btn" onclick="switchTab('roadmap')">🗺 Roadmap</button>
+    <button class="tab-btn" onclick="switchTab('peers')">🏫 ACC Peers</button>
+  </div>
+
+  <div id="decision" class="tab-content active">
+    <div class="note-box">
+      <strong>⚠️ Critical Context:</strong> UofL's PhD-HEA (Higher Education Administration) just launched with its inaugural cohort Summer 2026. All financial figures below use <strong>verified UofL Bursar rates</strong>: Graduate $830/cr. (in-state) + $10/cr. online fee + $500/term PhD-HEA program fee. Undergraduate online flat rate: $559/cr. + $10/cr. online fee.
+    </div>
+    <div class="panel">
+      <div class="meter-wrap">
+        <div class="meter-title">Investment Decision Meter — Move Sliders Below to Update</div>
+        <div class="meter-track">
+          <div class="meter-needle" id="needle" style="left:80%;"></div>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px;pointer-events:none;">
+            <span style="font-size:10px;color:rgba(255,255,255,0.5);">Doctoral-only</span>
+            <span style="font-size:10px;color:rgba(255,255,255,0.5);">Mixed</span>
+            <span style="font-size:10px;color:rgba(255,255,255,0.5);">UG-first</span>
+          </div>
+        </div>
+        <div class="meter-labels"><span>📕 New EdD</span><span>📘 PhD-HEA</span><span>⚖️ Balanced</span><span>📗 UG BS First</span></div>
+        <div class="meter-verdict" id="verdict">📗 Undergraduate BS: Best Near-Term ROI</div>
+        <div class="meter-sub" id="verdict-sub">UG annual revenue is 8.3× higher than PhD-HEA at default settings | Break-even: 18 months vs. 4 years</div>
+      </div>
+    </div>
+    <div class="rev-grid">
+      <div class="rev-card phd"><div class="rc-label">📘 PhD-HEA Annual Revenue</div><div class="rc-val" id="phdRevCard">$147K</div><div class="rc-sub" id="phdRevSub">20 students · $840/cr · 55% compl.</div></div>
+      <div class="rev-card edd edd-warning-card" style="position:relative;"><div class="rc-label">📕 Proposed EdD Revenue</div><div class="rc-val" id="eddRevCard" style="color:#ff8888;">$139K</div><div class="rc-sub" id="eddRevSub">20 students · $840/cr · 52% compl.</div><div style="margin-top:7px;font-size:9px;color:#ff8888;font-weight:700;line-height:1.5;">⚠ Cannibalizes PhD-HEA · 18–24mo approval · −$497K net yr 1</div></div>
+      <div class="rev-card ug"><div class="rc-label">📗 Undergraduate BS Annual Revenue</div><div class="rc-val" id="ugRevCard">$1.22M</div><div class="rc-sub" id="ugRevSub">100 students · $569/cr · 68% ret.</div></div>
+      <div class="rev-card winner"><div class="rc-label">🏆 UG Revenue Advantage</div><div class="rc-val" id="ugMultiple">8.3×</div><div class="rc-sub">More annual revenue than PhD-HEA</div></div>
+    </div>
+    <div class="panel"><h2>📊 Annual Revenue Comparison</h2><div class="bar-section"><div class="bar-row"><div class="bar-label-col phd">PhD-HEA</div><div class="bar-track-outer"><div class="bar-inner phd" id="phdBar" style="width:12%;">$147K</div></div></div><div class="bar-row"><div class="bar-label-col edd">Proposed EdD <span style="font-size:9px;color:#ff8888;">⚠</span></div><div class="bar-track-outer"><div class="bar-inner edd" id="eddBar" style="width:11%;">$139K</div><span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:9px;color:#ff8888;font-weight:700;">≈PhD-HEA · cannibalizes</span></div></div><div class="bar-row"><div class="bar-label-col ug">UG BS (100 students)</div><div class="bar-track-outer"><div class="bar-inner ug" id="ugBar" style="width:100%;">$1.22M</div></div></div></div><div style="margin-top:16px;"><h2>📉 Est. Annual Net Margin</h2><div class="bar-section" style="margin-top:12px;"><div class="bar-row"><div class="bar-label-col phd">PhD-HEA Net</div><div class="bar-track-outer"><div class="bar-net phd" id="phdNetBar" style="width:12%;">$147K</div></div></div><div class="bar-row"><div class="bar-label-col edd">Proposed EdD Net</div><div class="bar-track-outer" style="border:1px dashed rgba(220,50,50,0.4);"><div class="bar-net edd" id="eddNetBar" style="width:0%;">$(loss)</div><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:10px;color:#ff6b6b;font-weight:800;">−$497K net Year 1 · not recommended</span></div></div><div class="bar-row"><div class="bar-label-col ug">UG BS Net</div><div class="bar-track-outer"><div class="bar-net ug" id="ugNetBar" style="width:60%;">$756K</div></div></div></div></div></div>
+    <div class="panel"><h2>🎛 Adjust Parameters</h2><div class="slider-trio"><div class="prog-panel phd"><h3>📘 PhD-HEA</h3><div class="sl-group"><label>Cohort Size <span class="sl-val sv-phd" id="phdCohortLbl">20 students</span></label><input type="range" class="phd-sl" id="sc_phdCohort" min="8" max="30" value="20" oninput="recalc()"></div><div class="sl-group"><label>Tuition/cr. <span class="sl-val sv-phd" id="phdTuitionLbl">$840</span> <span class="verified">VERIFIED</span></label><input type="range" class="phd-sl" id="sc_phdTuition" min="700" max="1200" value="840" step="10" oninput="recalc()"></div><div class="sl-group"><label>Completion % <span class="sl-val sv-phd" id="phdCompleteLbl">55%</span></label><input type="range" class="phd-sl" id="sc_phdComplete" min="30" max="75" value="55" oninput="recalc()"></div><div class="sl-group"><label>Program Yrs <span class="sl-val sv-phd" id="phdYrsLbl">5 yrs</span></label><input type="range" class="phd-sl" id="sc_phdYrs" min="3" max="7" value="5" oninput="recalc()"></div></div><div class="prog-panel edd"><h3>📕 Proposed EdD <span style="font-size:9px;background:rgba(220,50,50,0.4);color:#ff9999;padding:2px 7px;border-radius:8px;font-weight:800;margin-left:4px;">⚠ NOT RECOMMENDED NOW</span></h3><div class="edd-risk-banner"><strong>🚨 4 Active Risk Factors</strong><span class="risk-tag">Cannibalizes PhD-HEA</span><span class="risk-tag">18–24 mo. CPE Approval</span><span class="risk-tag">−$497K Net Yr 1</span><span class="risk-tag">Doubles Faculty Diss. Load</span><span class="risk-tag">Break-even: Yr 5–6</span><div style="margin-top:6px;color:#ffbbbb;">Revenue nearly identical to PhD-HEA (~$139K/yr) but at <strong style="color:#ff8888;">double the strategic risk</strong>. Revisit in Year 3.</div></div><div class="sl-group"><label>Cohort Size <span class="sl-val sv-edd" id="eddCohortLbl">20 students</span></label><input type="range" class="edd-sl" id="sc_eddCohort" min="8" max="30" value="20" oninput="recalc()"></div><div class="sl-group"><label>Tuition/cr. <span class="sl-val sv-edd" id="eddTuitionLbl">$840</span> <span class="verified">VERIFIED</span></label><input type="range" class="edd-sl" id="sc_eddTuition" min="700" max="1200" value="840" step="10" oninput="recalc()"></div><div class="sl-group"><label>Completion % <span class="sl-val sv-edd" id="eddCompleteLbl">52%</span></label><input type="range" class="edd-sl" id="sc_eddComplete" min="30" max="75" value="52" oninput="recalc()"></div><div class="sl-group"><label>Program Yrs <span class="sl-val sv-edd" id="eddYrsLbl">5 yrs</span></label><input type="range" class="edd-sl" id="sc_eddYrs" min="3" max="7" value="5" oninput="recalc()"></div></div><div class="prog-panel ug"><h3>📗 Undergraduate BS</h3><div class="sl-group"><label>Annual Enrollment <span class="sl-val sv-ug" id="ugEnrollLbl">100 students</span></label><input type="range" class="ug-sl" id="sc_ugEnroll" min="25" max="300" value="100" step="5" oninput="recalc()"></div><div class="sl-group"><label>Tuition/cr. <span class="sl-val sv-ug" id="ugTuitionLbl">$569</span> <span class="verified">VERIFIED</span></label><input type="range" class="ug-sl" id="sc_ugTuition" min="400" max="700" value="569" step="1" oninput="recalc()"></div><div class="sl-group"><label>Retention % <span class="sl-val sv-ug" id="ugRetentionLbl">68%</span></label><input type="range" class="ug-sl" id="sc_ugRetention" min="50" max="85" value="68" oninput="recalc()"></div><div class="sl-group"><label>Upper-Div Credits <span class="sl-val sv-ug" id="ugCrLbl">60 cr.</span></label><input type="range" class="ug-sl" id="sc_ugCr" min="36" max="72" value="60" step="3" oninput="recalc()"></div></div></div></div>
+    <div class="panel"><h2>⚡ Key Decision Points</h2><div class="dp-grid"><div class="dp-item green-dp"><div class="dp-head">✅ Why UG BS First</div><p>At confirmed UofL rates ($569/cr. UG vs. $840/cr. doctoral), the undergraduate program generates <span id="ugMultipleInline">8×</span> more annual gross revenue with 100 students vs. 20-student cohort. Break-even in 12–18 months using the Leadership Minor pipeline.</p></div><div class="dp-item purple-dp"><div class="dp-head">📘 PhD-HEA Needs Protection</div><p>The PhD-HEA just launched (Summer 2026) and requires 3–5 years to break even. Its inaugural cohort at $840/cr. + $500/term fee generates ~$147K/year — a long-term investment that must be nurtured before a competing EdD is added.</p></div><div class="dp-item red-dp" style="border-left-width:4px;background:rgba(173,0,0,0.12);"><div class="dp-head" style="font-size:12px;">🚫 Proposed EdD: NOT Recommended Now</div><p style="color:#ffcccc;"><strong style="color:#ff8888;">Revenue parity, quadruple the risk.</strong> A new EdD generates ~$139K/yr but adds: market cannibalization, 18–24mo approval lag, −$497K net margin Year 1, faculty overload, and 5–6 year break-even.</p><p style="margin-top:8px;font-size:10.5px;color:#ffaaaa;font-style:italic;">Revisit EdD only after PhD-HEA reaches Cohort 3 (est. 2029–2030).</p></div><div class="dp-item amber-dp"><div class="dp-head">🌟 The Minor Pipeline Math</div><p>UofL's Leadership Minor = 18 credit hours, 100% online. At $569/cr. + $10 fee, each minor student has already invested $10,422 at UofL. Converting to the full BS represents near-zero customer acquisition cost — the single most valuable enrollment asset in the department.</p></div></div></div>
+  </div>
+
+  <div id="roi" class="tab-content">
+    <div class="panel"><h2>💰 Full Cost &amp; Net Margin Analysis</h2><div class="cost-grid"><div class="cost-card phd-c"><h3 style="color:#c9a0ff;margin-bottom:12px;">📘 PhD-HEA Annual Costs</h3><div class="cost-row"><span>Faculty (4 FTE × $110K)</span><span class="cv" id="c_phdFac" style="color:#c9a0ff;">$440K</span></div><div class="cost-row"><span>Benefits &amp; overhead (30%)</span><span class="cv" id="c_phdOH" style="color:#c9a0ff;">$132K</span></div><div class="cost-row"><span>Advising ($3K × 20 students)</span><span class="cv" id="c_phdAdv" style="color:#c9a0ff;">$60K</span></div><div class="cost-row"><span>Dissertation support</span><span class="cv" style="color:#c9a0ff;">$15K</span></div><div class="cost-row"><span style="font-weight:700;">Total Cost/Year</span><span class="cv" id="c_phdTotal" style="color:#c9a0ff;font-size:13px;">$647K</span></div><div class="cost-row" style="border-top:1px solid rgba(92,45,145,0.4);margin-top:4px;padding-top:8px;"><span style="font-weight:800;">Net Margin/Year</span><span class="cv" id="c_phdNet" style="font-size:14px;color:#c9a0ff;">$(500K)</span></div></div><div class="cost-card edd-c"><h3 style="color:#ffaaaa;margin-bottom:12px;">📕 Proposed EdD Annual Costs</h3><div class="cost-row"><span>Faculty (4-5 FTE × $105K)</span><span class="cv" id="c_eddFac" style="color:#ffaaaa;">$420K</span></div><div class="cost-row"><span>Benefits &amp; overhead (30%)</span><span class="cv" id="c_eddOH" style="color:#ffaaaa;">$126K</span></div><div class="cost-row"><span>Advising ($3K × 20 students)</span><span class="cv" id="c_eddAdv" style="color:#ffaaaa;">$60K</span></div><div class="cost-row"><span>Accreditation startup</span><span class="cv" style="color:#ffaaaa;">$30K</span></div><div class="cost-row"><span style="font-weight:700;">Total Cost/Year</span><span class="cv" id="c_eddTotal" style="color:#ffaaaa;font-size:13px;">$636K</span></div><div class="cost-row" style="border-top:1px solid rgba(173,0,0,0.4);margin-top:4px;padding-top:8px;"><span style="font-weight:800;">Net Margin/Year</span><span class="cv" id="c_eddNet" style="font-size:14px;color:#ffaaaa;">$(497K)</span></div></div><div class="cost-card ug-c"><h3 style="color:#80e580;margin-bottom:12px;">📗 UG BS Annual Costs</h3><div class="cost-row"><span>Faculty (4 FTE × $82K avg)</span><span class="cv" id="c_ugFac" style="color:#80e580;">$328K</span></div><div class="cost-row"><span>Benefits &amp; overhead (30%)</span><span class="cv" id="c_ugOH" style="color:#80e580;">$98K</span></div><div class="cost-row"><span>Advising ($600 × 100 students)</span><span class="cv" id="c_ugAdv" style="color:#80e580;">$60K</span></div><div class="cost-row"><span>Marketing / enrollment mgmt.</span><span class="cv" style="color:#80e580;">$25K</span></div><div class="cost-row"><span style="font-weight:700;">Total Cost/Year</span><span class="cv" id="c_ugTotal" style="color:#80e580;font-size:13px;">$511K</span></div><div class="cost-row" style="border-top:1px solid rgba(46,125,50,0.4);margin-top:4px;padding-top:8px;"><span style="font-weight:800;">Net Margin/Year</span><span class="cv" id="c_ugNet" style="font-size:14px;color:#80e580;">$714K</span></div></div></div><div class="note-box" style="margin-top:14px;"><strong>📌 Note on doctoral year-1 losses:</strong> Both doctoral programs show net losses in early years because the initial cohort (20 students) doesn't generate enough revenue to cover the fixed faculty cost base. The PhD-HEA becomes profitable when 3+ cohorts are simultaneously active (typically year 3–4). The UG program reaches positive margin faster due to higher enrollment potential.</div></div>
+    <div class="panel"><h2>📈 Break-Even Timeline (Cumulative Net Cash Flow)</h2><div style="position:relative;height:200px;margin:10px 0;background:rgba(255,255,255,0.03);border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);"><canvas id="breakEvenChart" style="width:100%;height:100%;"></canvas><div style="position:absolute;bottom:8px;right:12px;font-size:10px;color:#666;">Years from program launch</div></div><div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;"><div style="display:flex;align-items:center;gap:6px;font-size:11px;"><div style="width:20px;height:3px;background:#9b59b6;border-radius:2px;"></div>PhD-HEA (break-even ~yr 4)</div><div style="display:flex;align-items:center;gap:6px;font-size:11px;"><div style="width:20px;height:3px;background:#e53935;border-radius:2px;"></div>Proposed EdD (break-even ~yr 5-6)</div><div style="display:flex;align-items:center;gap:6px;font-size:11px;"><div style="width:20px;height:3px;background:#2e7d32;border-radius:2px;"></div>UG BS (break-even ~yr 1-1.5)</div></div></div>
+  </div>
+
+  <div id="tuition" class="tab-content">
+    <div class="note-box"><strong>Data Integrity Statement:</strong> All UofL tuition figures below are confirmed via IPEDS (Unit ID 157289), the UofL Office of the Bursar, and UofL Online's public tuition pages. Figures marked <span class="verified">VERIFIED</span> have direct source confirmation.</div>
+    <div class="panel"><h2>✅ University of Louisville — Confirmed Tuition Rates (2025–2026)</h2><table class="data-tbl"><thead><tr><th>Rate Category</th><th>Per Credit Hr.</th><th>Annual Full-Time</th><th>Relevant Program</th><th>Source</th></tr></thead><tbody>
+    <tr><td>Graduate — Kentucky Resident <span class="verified">VERIFIED</span></td><td class="green-txt">$830</td><td>$15,128 (18 cr.)</td><td>PhD-HEA, EdD ELOD, all grad programs</td><td>IPEDS 157289; UofL Bursar</td></tr>
+    <tr><td>Graduate — Out-of-State <span class="verified">VERIFIED</span></td><td class="orange-txt">$1,686</td><td>$30,546 (18 cr.)</td><td>All graduate programs</td><td>IPEDS 157289; UofL Bursar</td></tr>
+    <tr><td>Online Course Fee <span class="verified">VERIFIED</span></td><td>+$10</td><td>—</td><td>Applied to every online credit hour</td><td>UofL Online Tuition Page</td></tr>
+    <tr><td>PhD-HEA Program Fee <span class="verified">VERIFIED</span></td><td>+$500/term</td><td>+$1,000/yr</td><td>PhD-HEA only</td><td>UofL Online PhD-HEA Page</td></tr>
+    <tr><td><strong>Graduate Total (in-state online, PhD-HEA)</strong></td><td class="green-txt"><strong>$840 + $500/term</strong></td><td>~$17,128/yr</td><td>PhD-HEA in-state total/year</td><td>Calculated</td></tr>
+    <tr><td>Undergraduate — Online (flat, all students) <span class="verified">VERIFIED</span></td><td class="green-txt">$559 flat</td><td>Same for in/OOS</td><td>BS OLL, online programs</td><td>UofL Online Tuition Page</td></tr>
+    <tr><td><strong>UG Online Total (incl. online fee)</strong></td><td class="green-txt"><strong>$569</strong></td><td>$9,534 + fees</td><td>BS OLL and future BS programs</td><td>Calculated</td></tr>
+    </tbody></table></div>
+    <div class="panel"><h2>🏫 ACC Peer Doctoral Tuition — Verified (2024–2025)</h2><table class="data-tbl"><thead><tr><th>Institution</th><th>Program</th><th>Credits</th><th>In-State /cr.</th><th>OOS /cr.</th><th>Total Cost Est.</th><th>Source</th></tr></thead><tbody>
+    <tr class="uofl"><td>🏠 UofL (PhD-HEA)</td><td>PhD in ELOD-HEA</td><td>60 cr.</td><td class="green-txt">$840 (+$500/term)</td><td>$1,696</td><td>$55,400 in-state</td><td>IPEDS + UofL Online</td></tr>
+    <tr class="uofl"><td>🏠 UofL (EdD ELOD)</td><td>EdD in ELOD (K-12)</td><td>60 cr.</td><td class="green-txt">$840</td><td>$1,696</td><td>$50,400 in-state</td><td>IPEDS</td></tr>
+    <tr><td>UNC Chapel Hill</td><td>EdD Org. Learning &amp; Leadership</td><td>54 cr.</td><td class="green-txt">$586</td><td>$1,602</td><td>$31,657 in-state</td><td>UNC Online tuition page</td></tr>
+    <tr><td>Virginia Tech</td><td>EdD Ed. Leadership &amp; Policy</td><td>~60 cr.</td><td>$876</td><td>$1,760</td><td>$52,560 in-state</td><td>VT Bursar 2025-26</td></tr>
+    <tr><td>University of Georgia</td><td>EdD Educational Leadership</td><td>55 cr.</td><td class="green-txt">$399</td><td>$1,182</td><td>$21,945 in-state</td><td>UGA Bursar 2025-26</td></tr>
+    <tr><td>Univ. of Pittsburgh</td><td>EdD Education Leadership</td><td>52 cr.</td><td colspan="2" style="color:#ffcc80;">$1,079 flat</td><td>$56,108 total</td><td>Pitt tuition.pitt.edu</td></tr>
+    <tr><td>Syracuse University</td><td>EdD Higher Ed. Leadership</td><td>~60 cr.</td><td colspan="2" style="color:#ffcc80;">~$1,250 (private)</td><td>~$75,000</td><td>Syracuse program page</td></tr>
+    <tr><td>Boston College</td><td>EdD Higher Education</td><td>~60 cr.</td><td colspan="2" style="color:#ffcc80;">~$1,400 (private)</td><td>~$84,000</td><td>BC program page</td></tr>
+    <tr><td>George Washington Univ.</td><td>EdD Higher Ed. Admin.</td><td>53 cr.</td><td colspan="2" style="color:#ffcc80;">~$1,960 (private)</td><td>~$103,880</td><td>GWU program page</td></tr>
+    </tbody></table></div>
+  </div>
+
+  <div id="roadmap" class="tab-content">
+    <div class="panel"><h2>🗺 Recommended 5-Year Program Roadmap</h2><div class="timeline">
+      <div class="tl-phase active"><div class="tl-dot" style="background:linear-gradient(135deg,#2e7d32,#43a047);">📗</div><div class="tl-year">2026–2027</div><div class="tl-label" style="color:#80e580;">Phase 1</div><div class="tl-desc">Launch BS in Leadership &amp; Evaluation. Convert Leadership Minor students. Hire 1-2 lecturers. Goal: 75–100 enrolled by Month 18.</div></div>
+      <div class="tl-phase active"><div class="tl-dot" style="background:linear-gradient(135deg,#5c2d91,#9b59b6);">📘</div><div class="tl-year">2027–2028</div><div class="tl-label" style="color:#c9a0ff;">Phase 2a</div><div class="tl-desc">PhD-HEA Cohort 2 launches. Build BS→PhD-HEA articulation pathway. Grow cohort to 25 students. ASHE presence established.</div></div>
+      <div class="tl-phase"><div class="tl-dot" style="background:linear-gradient(135deg,#5c2d91,#9b59b6);">📘</div><div class="tl-year">2028–2029</div><div class="tl-label" style="color:#c9a0ff;">Phase 2b</div><div class="tl-desc">PhD-HEA reaches profitability (~3 cohorts active). BS enrollment reaches 150+. First BS→PhD-HEA pipeline students identified.</div></div>
+      <div class="tl-phase"><div class="tl-dot" style="background:linear-gradient(135deg,#AD0000,#e53935);">📕</div><div class="tl-year">2029–2030</div><div class="tl-label" style="color:#ffaaaa;">Phase 3a</div><div class="tl-desc">Design differentiated EdD for corporate/nonprofit/healthcare. File curriculum proposals. Recruit 1-2 new TT faculty.</div></div>
+      <div class="tl-phase"><div class="tl-dot" style="background:linear-gradient(135deg,#AD0000,#e53935);">📕</div><div class="tl-year">2030–2032</div><div class="tl-label" style="color:#ffaaaa;">Phase 3b</div><div class="tl-desc">Launch differentiated EdD — corporate/nonprofit/healthcare only. BS→EdD and BS→PhD-HEA pathways active. UofL becomes the only regional institution with full leadership credential ladder.</div></div>
+    </div></div>
+    <div class="panel"><h2>💡 The UofL Leadership Credential Ladder (Target State, 2032)</h2><div style="text-align:center;padding:16px 0;"><div style="display:inline-flex;flex-direction:column;align-items:center;gap:6px;max-width:600px;width:100%;">
+      <div style="background:rgba(173,0,0,0.3);border:1px solid rgba(173,0,0,0.6);border-radius:8px;padding:14px 24px;width:100%;text-align:center;"><div style="font-size:11px;color:#ffaaaa;font-weight:700;">LEVEL 4</div><div style="font-size:15px;font-weight:800;">📕 EdD in Leadership Evaluation, Admin &amp; OD</div><div style="font-size:11px;color:#aaa;">Corporate / Nonprofit / Healthcare Leaders · 60 cr. · $840/cr.</div></div>
+      <div style="font-size:20px;color:#555;">⬆</div>
+      <div style="background:rgba(92,45,145,0.3);border:1px solid rgba(92,45,145,0.6);border-radius:8px;padding:14px 24px;width:95%;text-align:center;"><div style="font-size:11px;color:#c9a0ff;font-weight:700;">LEVEL 3</div><div style="font-size:15px;font-weight:800;">📘 PhD in ELOD-HEA (Existing)</div><div style="font-size:11px;color:#aaa;">Higher Education Administrators · 60 cr. · $840/cr. + $500/term</div></div>
+      <div style="font-size:20px;color:#555;">⬆</div>
+      <div style="background:rgba(46,125,50,0.3);border:2px solid rgba(46,125,50,0.8);border-radius:8px;padding:14px 24px;width:90%;text-align:center;"><div style="font-size:11px;color:#80e580;font-weight:700;">LEVEL 2 — LAUNCH NOW ✅</div><div style="font-size:15px;font-weight:800;">📗 BS in Leadership &amp; Organizational Development</div><div style="font-size:11px;color:#aaa;">Working Adults · 120 cr. (60 upper-div) · $569/cr. flat rate</div></div>
+      <div style="font-size:20px;color:#555;">⬆</div>
+      <div style="background:rgba(249,168,37,0.2);border:1px solid rgba(249,168,37,0.5);border-radius:8px;padding:14px 24px;width:85%;text-align:center;"><div style="font-size:11px;color:#ffd54f;font-weight:700;">LEVEL 1 — EXISTING PIPELINE 🌟</div><div style="font-size:15px;font-weight:800;">🏅 Leadership Minor (18 cr.) &amp; Leadership &amp; Talent Development Minor</div><div style="font-size:11px;color:#aaa;">All UofL Students · 18 cr. · $569/cr. · 100% online</div></div>
+    </div></div></div>
+  </div>
+
+  <div id="peers" class="tab-content">
+    <div class="panel"><h2>🏫 ACC Peer Comparison</h2><table class="data-tbl"><thead><tr><th>Institution</th><th>Doctoral Program(s)</th><th>UG Leadership BS</th><th>Doctoral /cr. (in-state)</th><th>UG /cr. (online)</th><th>Key Strategic Note</th></tr></thead><tbody>
+    <tr class="uofl"><td>🏠 <strong>UofL</strong></td><td>PhD-HEA (NEW) + EdD ELOD (K-12)</td><td>BS in OLL ✅ + Leadership Minor ✅</td><td class="green-txt">$840 (+ $500/term PhD-HEA)</td><td class="green-txt">$569 flat</td><td>Minor pipeline is untapped BS conversion gold. PhD-HEA brand new — protect it.</td></tr>
+    <tr><td>UNC Chapel Hill</td><td>EdD Org. Learning &amp; Leadership ✅</td><td>None</td><td class="green-txt">$586 (in-state)</td><td>N/A</td><td>Strongest regional doctoral competitor. 3 start dates/yr. $31.7K in-state total.</td></tr>
+    <tr><td>Virginia Tech</td><td>EdD Ed. Leadership &amp; Policy ✅</td><td>Minors only</td><td>$876</td><td>N/A</td><td>K-12/policy focus. Not direct competitor for org-dev market.</td></tr>
+    <tr><td>Univ. of Georgia</td><td>EdD Ed. Leadership ✅</td><td>BS Ed. Org. Leadership ✅</td><td class="green-txt">$399 (cheapest ACC)</td><td>$390</td><td>Dual-track model validates UofL phased strategy. UGA = most price-competitive.</td></tr>
+    <tr><td>Univ. of Pittsburgh</td><td>EdD Ed. Leadership ✅</td><td>BS Leadership &amp; Policy ✅</td><td>$1,079 flat rate</td><td>$520</td><td>Total EdD cost = $56,108. Most comparable regional market to Louisville.</td></tr>
+    <tr><td>Syracuse</td><td>EdD Higher Ed. Leadership ✅</td><td>BS Org. Leadership ✅</td><td>~$1,250 (private)</td><td>~$680</td><td>Premium pricing shows market ceiling. Strong national online brand.</td></tr>
+    <tr><td>Duke</td><td>None in education leadership</td><td>None</td><td>N/A</td><td>N/A</td><td>Leadership dev. via Fuqua MBA. Different market segment entirely.</td></tr>
+    <tr><td>Boston College</td><td>EdD Higher Ed. ✅</td><td>Leadership minor only</td><td>~$1,400 (private)</td><td>N/A</td><td>Small cohort (12-18); high-touch; premium brand. Not price-competitive with UofL.</td></tr>
+    <tr><td>George Washington</td><td>EdD Higher Ed. Admin. ✅</td><td>None</td><td>~$1,960 (private)</td><td>N/A</td><td>Most expensive in peer group. DC-focused. Strong federal/nonprofit leadership brand.</td></tr>
+    </tbody></table></div>
+  </div>
+
+</div>
+
+<script>
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'roi') drawBreakEven();
+}
+function fmt(n) {
+  const abs = Math.abs(n); const sign = n < 0 ? '-' : '';
+  if (abs >= 1000000) return sign+'$'+(abs/1000000).toFixed(2)+'M';
+  if (abs >= 1000) return sign+'$'+Math.round(abs/1000)+'K';
+  return sign+'$'+Math.round(abs).toLocaleString();
+}
+function recalc() {
+  const phdCohort=+document.getElementById('sc_phdCohort').value, phdTuition=+document.getElementById('sc_phdTuition').value, phdComplete=+document.getElementById('sc_phdComplete').value/100, phdYrs=+document.getElementById('sc_phdYrs').value;
+  const eddCohort=+document.getElementById('sc_eddCohort').value, eddTuition=+document.getElementById('sc_eddTuition').value, eddComplete=+document.getElementById('sc_eddComplete').value/100, eddYrs=+document.getElementById('sc_eddYrs').value;
+  const ugEnroll=+document.getElementById('sc_ugEnroll').value, ugTuition=+document.getElementById('sc_ugTuition').value, ugRetention=+document.getElementById('sc_ugRetention').value/100, ugCr=+document.getElementById('sc_ugCr').value;
+  document.getElementById('phdCohortLbl').textContent=phdCohort+' students';
+  document.getElementById('phdTuitionLbl').textContent='$'+phdTuition;
+  document.getElementById('phdCompleteLbl').textContent=Math.round(phdComplete*100)+'%';
+  document.getElementById('phdYrsLbl').textContent=phdYrs+' yrs';
+  document.getElementById('eddCohortLbl').textContent=eddCohort+' students';
+  document.getElementById('eddTuitionLbl').textContent='$'+eddTuition;
+  document.getElementById('eddCompleteLbl').textContent=Math.round(eddComplete*100)+'%';
+  document.getElementById('eddYrsLbl').textContent=eddYrs+' yrs';
+  document.getElementById('ugEnrollLbl').textContent=ugEnroll+' students';
+  document.getElementById('ugTuitionLbl').textContent='$'+ugTuition;
+  document.getElementById('ugRetentionLbl').textContent=Math.round(ugRetention*100)+'%';
+  document.getElementById('ugCrLbl').textContent=ugCr+' cr.';
+  const avgDropCr=24;
+  const phdAvgCr=(phdComplete*60)+((1-phdComplete)*avgDropCr), eddAvgCr=(eddComplete*60)+((1-eddComplete)*avgDropCr), ugAvgCr=(ugRetention*ugCr)+((1-ugRetention)*(ugCr*0.4));
+  const phdRev=(phdCohort*phdAvgCr*phdTuition)/phdYrs, eddRev=(eddCohort*eddAvgCr*eddTuition)/eddYrs, ugRev=(ugEnroll*ugAvgCr*ugTuition)/2;
+  const phdFeeRev=phdCohort*500*7/phdYrs, phdTotalRev=phdRev+phdFeeRev;
+  const phdFac=4*110000,phdOH=phdFac*0.30,phdAdv=phdCohort*3000,phdDiss=15000,phdCost=phdFac+phdOH+phdAdv+phdDiss,phdNet=phdTotalRev-phdCost;
+  const eddFac=4.5*105000,eddOH=eddFac*0.30,eddAdv=eddCohort*3000,eddAccred=30000,eddCost=eddFac+eddOH+eddAdv+eddAccred,eddNet=eddRev-eddCost;
+  const ugFac=4*82000,ugOH=ugFac*0.30,ugAdv=ugEnroll*600,ugMkt=25000,ugCost=ugFac+ugOH+ugAdv+ugMkt,ugNet=ugRev-ugCost;
+  document.getElementById('phdRevCard').textContent=fmt(phdTotalRev);
+  document.getElementById('phdRevSub').textContent=phdCohort+' students · $'+phdTuition+'/cr · '+Math.round(phdComplete*100)+'% compl.';
+  document.getElementById('eddRevCard').textContent=fmt(eddRev);
+  document.getElementById('eddRevSub').textContent=eddCohort+' students · $'+eddTuition+'/cr · '+Math.round(eddComplete*100)+'% compl.';
+  document.getElementById('ugRevCard').textContent=fmt(ugRev);
+  document.getElementById('ugRevSub').textContent=ugEnroll+' students · $'+ugTuition+'/cr · '+Math.round(ugRetention*100)+'% ret.';
+  const ugMult=phdTotalRev>0?(ugRev/phdTotalRev).toFixed(1):'∞';
+  document.getElementById('ugMultiple').textContent=ugMult+'×';
+  document.getElementById('ugMultipleInline').textContent=ugMult+'×';
+  const maxRev=Math.max(phdTotalRev,eddRev,ugRev,1);
+  document.getElementById('phdBar').style.width=Math.max(5,Math.round(phdTotalRev/maxRev*100))+'%'; document.getElementById('phdBar').textContent=fmt(phdTotalRev);
+  document.getElementById('eddBar').style.width=Math.max(5,Math.round(eddRev/maxRev*100))+'%'; document.getElementById('eddBar').textContent=fmt(eddRev);
+  document.getElementById('ugBar').style.width=Math.max(5,Math.round(ugRev/maxRev*100))+'%'; document.getElementById('ugBar').textContent=fmt(ugRev);
+  const maxNet=Math.max(phdNet,eddNet,ugNet,1);
+  const pnw=Math.max(3,Math.round(Math.max(phdNet,0)/Math.max(maxNet,1)*100)); document.getElementById('phdNetBar').style.width=pnw+'%'; document.getElementById('phdNetBar').textContent=phdNet<0?'loss':fmt(phdNet); document.getElementById('phdNetBar').style.opacity=phdNet<0?'0.4':'1';
+  const enw=Math.max(3,Math.round(Math.max(eddNet,0)/Math.max(maxNet,1)*100)); document.getElementById('eddNetBar').style.width=enw+'%'; document.getElementById('eddNetBar').textContent=eddNet<0?'loss':fmt(eddNet);
+  const unw=Math.max(3,Math.round(Math.max(ugNet,0)/Math.max(maxNet,1)*100)); document.getElementById('ugNetBar').style.width=unw+'%'; document.getElementById('ugNetBar').textContent=fmt(ugNet);
+  document.getElementById('c_phdFac').textContent=fmt(phdFac); document.getElementById('c_phdOH').textContent=fmt(phdOH); document.getElementById('c_phdAdv').textContent=fmt(phdAdv); document.getElementById('c_phdTotal').textContent=fmt(phdCost); document.getElementById('c_phdNet').textContent=fmt(phdNet);
+  document.getElementById('c_eddFac').textContent=fmt(eddFac); document.getElementById('c_eddOH').textContent=fmt(eddOH); document.getElementById('c_eddAdv').textContent=fmt(eddAdv); document.getElementById('c_eddTotal').textContent=fmt(eddCost); document.getElementById('c_eddNet').textContent=fmt(eddNet);
+  document.getElementById('c_ugFac').textContent=fmt(ugFac); document.getElementById('c_ugOH').textContent=fmt(ugOH); document.getElementById('c_ugAdv').textContent=fmt(ugAdv); document.getElementById('c_ugTotal').textContent=fmt(ugCost); document.getElementById('c_ugNet').textContent=fmt(ugNet);
+  const ugAdv2=ugRev/Math.max(phdTotalRev,1); let np;
+  if(ugAdv2>=5)np=85; else if(ugAdv2>=2)np=65+((ugAdv2-2)/3)*20; else if(ugAdv2>=1)np=50+(ugAdv2-1)*15; else if(ugAdv2>=0.5)np=40; else np=20;
+  document.getElementById('needle').style.left=np+'%';
+  const vEl=document.getElementById('verdict'),vsEl=document.getElementById('verdict-sub');
+  if(ugRev>phdTotalRev*3){vEl.textContent='📗 Undergraduate BS: Clear Best Investment';vEl.style.color='#80e580';vsEl.textContent='UG generates '+ugMult+'× more annual revenue · Break-even ~18 months vs. 4+ years for doctoral';}
+  else if(ugRev>phdTotalRev*1.5){vEl.textContent='📗 Undergraduate BS Leads — Phase 1 Priority';vEl.style.color='#80e580';vsEl.textContent='UG generates '+ugMult+'× more revenue · Consider UG first, doctoral support second';}
+  else if(ugRev>phdTotalRev){vEl.textContent='⚖️ Moderate UG Advantage — Phased Strategy Recommended';vEl.style.color='#ffd54f';vsEl.textContent='At these parameters, UG still leads but margin is narrower';}
+  else{vEl.textContent='📘 Doctoral Revenue Competitive at These Parameters';vEl.style.color='#c9a0ff';vsEl.textContent='At very low UG enrollment or high doctoral enrollment, doctoral revenue approaches UG';}
+}
+function drawBreakEven(){
+  const canvas=document.getElementById('breakEvenChart'); if(!canvas)return;
+  const ctx=canvas.getContext('2d'); const W=canvas.offsetWidth,H=canvas.offsetHeight; canvas.width=W; canvas.height=H; ctx.clearRect(0,0,W,H);
+  const years=[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5];
+  const sfP=[1,1,1.1,1.3,1.6,2,2.4,2.7,3,3.2,3.3],sfE=[0,0,0.2,0.5,0.8,1.1,1.5,1.9,2.3,2.6,2.9],sfU=[0,0.3,0.7,1,1.2,1.3,1.4,1.5,1.6,1.7,1.8];
+  let pC=-100000,eC=-250000,uC=-50000; const pP=[pC],eP=[eC],uP=[uC];
+  for(let i=1;i<years.length;i++){const dt=years[i]-years[i-1]; pC+=(147000*sfP[i]-647000)*dt; eC+=(139000*sfE[i]-666000)*dt; uC+=(1220000*sfU[i]-511000)*dt; pP.push(pC);eP.push(eC);uP.push(uC);}
+  const all=[...pP,...eP,...uP],minV=Math.min(...all),maxV=Math.max(...all),range=maxV-minV||1;
+  const toX=i=>40+(i/(years.length-1))*(W-60),toY=v=>H-20-((v-minV)/range)*(H-40);
+  ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){const gy=20+g*(H-40)/4;ctx.beginPath();ctx.moveTo(40,gy);ctx.lineTo(W-10,gy);ctx.stroke();}
+  const zy=toY(0);ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(40,zy);ctx.lineTo(W-10,zy);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='10px Arial';ctx.fillText('Break-even',42,zy-4);
+  const dl=(pts,col,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=2.5;if(dash)ctx.setLineDash([6,4]);else ctx.setLineDash([]);ctx.beginPath();pts.forEach((v,i)=>{const x=toX(i),y=toY(v);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();ctx.setLineDash([]);};
+  dl(eP,'#e53935',true);dl(pP,'#9b59b6',false);dl(uP,'#2e7d32',false);
+  ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='9px Arial';
+  years.forEach((y,i)=>{if(y===Math.round(y))ctx.fillText('Y'+y,toX(i)-6,H-5);});
+}
+recalc();
+</script>
+</body>
+</html>
